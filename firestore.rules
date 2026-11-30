@@ -1,0 +1,80 @@
+rules_version = '2';
+// Karjian × Oh Thanksgiving: anyone with the link can read and sign up.
+// Writes are limited to the expected shape and size.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /signups/{id} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['activity', 'person', 'ts'])
+        && request.resource.data.activity is string && request.resource.data.activity.size() <= 40
+        && request.resource.data.person is string && request.resource.data.person.size() <= 30
+        && id == request.resource.data.activity + '__' + request.resource.data.person;
+      allow delete: if true;
+    }
+    match /wall/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'text', 'ts'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 280;
+      allow delete: if true;
+      allow update: if false;
+    }
+    match /photos/{id} {
+      allow read, create, delete: if true;
+    }
+    match /photoFull/{id} {
+      allow read, create, delete: if request.resource == null || request.resource.data.d.size() < 900000;
+    }
+    match /games/{id} {
+      allow read, write: if true;
+    }
+    // ---------- Powder Highway ----------
+    function phPerson(p) {
+      return p in ['rami', 'susan', 'skye', 'jad', 'ginny', 'rebecca', 'jake', 'vicken', 'rosemary'];
+    }
+    match /ph_pool/{id} {
+      allow read: if true;
+      allow create, update: if phPerson(id)
+        && request.resource.data.keys().hasOnly(['person', 'picks', 'at'])
+        && request.resource.data.person == id
+        && request.resource.data.picks is map && request.resource.data.picks.size() <= 12
+        && request.resource.data.at is number;
+      allow delete: if false;
+    }
+    match /ph_poolAnswers/{id} {
+      allow read: if true;
+      allow create, update: if id == 'main' && request.resource.data.size() <= 20;
+      allow delete: if false;
+    }
+    match /ph_songs/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['title', 'artist', 'by', 'at'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80
+        && request.resource.data.artist is string && request.resource.data.artist.size() <= 80
+        && phPerson(request.resource.data.by)
+        && request.resource.data.at is number;
+      allow update, delete: if false;
+    }
+    match /ph_todos/{id} {
+      allow read: if true;
+      allow create, update: if id.size() <= 60
+        && request.resource.data.keys().hasOnly(['done', 'by', 'at'])
+        && request.resource.data.done is bool
+        && request.resource.data.by is string && request.resource.data.by.size() <= 20
+        && request.resource.data.at is number;
+      allow delete: if false;
+    }
+    match /ph_flags/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['text', 'by', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && request.resource.data.by is string && request.resource.data.by.size() <= 20
+        && request.resource.data.at is number;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

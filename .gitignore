@@ -1,0 +1,3 @@
+src/
+*.plain.js
+.DS_Store
