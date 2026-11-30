@@ -983,7 +983,7 @@ window.PH_BOOT = function () {
   try { fetch("board.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(setBoard, function () {}); } catch (e) {}
   try { fetch("snow.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(setSnow, function () {}); } catch (e) {}
 
-  /* Shared data: Firebase Firestore (the same project as the Thanksgiving app), collections prefixed ph_. */
+  /* Shared data: Firebase Firestore (Powder Highway's own project), collections prefixed ph_. */
   function loadScript(u) { return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = u; s.onload = res; s.onerror = function () { rej(new Error(u)); }; document.head.appendChild(s); }); }
   function attachDb(db) {
     S.db = db;

@@ -11,10 +11,10 @@ Without the password there is nothing readable here. The plaintext source is nev
 - `js/app.js`: the app
 - `snow.json`: snow forecast and resort reports, refreshed by Claude's Snow desk
 - `tools/crypt.py`: encrypt / decrypt the content (`encrypt PASSWORD data.js config.js` / `decrypt PASSWORD js/data.enc.js`)
-- `firestore.rules`: database rules for the shared Firebase project (covers this app and the Thanksgiving app)
+- `firestore.rules`: database rules for this app's own Firebase project
 
 Passwords are case-insensitive (the app lowercases what people type), so encrypt with a lowercase password.
 
 ## Tricks
 - Add `?captain=1` to the link once on Rami's phone to turn on Captain mode (pool answers, peeks).
-- Shared pool picks, songs, to-dos and flags live in Firebase (the Thanksgiving project), in collections starting `ph_`.
+- Shared pool picks, songs, to-dos and flags live in this app's own Firebase project, in collections starting `ph_`. The Thanksgiving app's Firebase is not used.
