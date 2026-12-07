@@ -520,7 +520,7 @@ window.PH_BOOT = function () {
     });
     var group = day.items.filter(function (it) { return !it.who; });
     h += '<div class="lane"><div class="who">Group</div><div class="lane-items">' + group.map(function (it) { return '<div class="li"><b>' + (it.tbd ? esc(it.tbd) : fmtT(it.t)) + "</b>" + esc(it.title) + (it.tag ? ' <span class="muted">· ' + esc(it.tag) + "</span>" : "") + "</div>"; }).join("") + "</div></div>";
-    return h + '<p class="note">Car groups (early car, ski car, airport car) are still TBD, so those items sit under Group.</p></div>';
+    return h + '<p class="note">Car groups (early car, second car, ski car) are still TBD, so those items sit under Group.</p></div>';
   }
 
   /* ---------- ROUTE ---------- */
@@ -624,7 +624,7 @@ window.PH_BOOT = function () {
         (b.id === "south" ? '<div class="row"><a class="pill" href="' + D.LINKS.cdc + '" target="_blank" rel="noopener">' + IC.out + "CDC dog rules</a></div>" : '<div class="row"><a class="pill" href="' + D.LINKS.cbsa + '" target="_blank" rel="noopener">' + IC.out + "Border wait times</a></div>") + "</div>";
     }).join("") + "</div>";
     h += '<div class="section"><div class="card"><h3>Winter tires</h3><p>BC requires winter tires or chains on most routes from Oct 1 to Apr 30. Check both cars before Dec 19.</p><div class="row"><a class="pill" href="' + D.LINKS.tires + '" target="_blank" rel="noopener">' + IC.out + "BC tire and chain routes</a></div></div>";
-    h += '<div class="card"><h3>Cars</h3><p>Early car (Dec 26) and airport car (Dec 27): who rides where is still TBD. Dec 27\'s airport car needs 2 free seats and room for 2 bags plus ski bags.</p></div></div>';
+    h += '<div class="card"><h3>Cars</h3><p>Two cars leave Mercer Island on Dec 26: the early car via Apex and a second car straight to Kelowna. Who rides where is still TBD: seven of us, two dogs and ski gear.</p></div></div>';
     return h;
   }
 
