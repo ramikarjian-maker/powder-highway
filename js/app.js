@@ -273,7 +273,7 @@ window.PH_BOOT = function () {
     } else h += "<p>No skiing today.</p>";
     var meal = day.items.filter(function (it) { return it.meal; })[0];
     if (meal) h += '<div><div class="kicker">Dinner</div><p>' + (meal.tbd ? esc(meal.tbd) : (meal.approx ? "~" : "") + fmtT(meal.t)) + " · " + esc(meal.title.replace(/^Dinner( for 7)?: /, "")) + " " + statusTag(meal.status) + "</p></div>";
-    var dog = { d28: "Susie has Minnie and Aley all day.", d30: "Dogs need a sitter while the cat crew is out.", d31: "Dog meds before the 8:30 fireworks." }[day.id];
+    var dog = { d31: "Dog meds before the 8:30 fireworks." }[day.id];
     if (dog) h += '<div><div class="kicker">Dogs</div><p>' + esc(dog) + "</p></div>";
     if (day.bring) h += '<div><div class="kicker">Bring</div><ul class="dots">' + day.bring.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul></div>";
     return h + "</div></div>";
@@ -685,7 +685,7 @@ window.PH_BOOT = function () {
     return '<dl class="kv"><dt>December</dt><dd>' + c.dec + ' cm a week <span class="daysdots" title="' + c.decDays + ' snowy days a week">' + dots(c.decDays) + '</span></dd><dt>January</dt><dd>' + c.jan + ' cm a week <span class="daysdots" title="' + c.janDays + ' snowy days a week">' + dots(c.janDays) + "</span></dd></dl>";
   }
   function passMatrix() {
-    var map = { ok: ["c-ok", "✓"], "$": ["c-buy", "$"], cat: ["c-cat", "Cat"], no: ["c-no", "—"], dog: ["c-dog", "Dogs"], "?": ["c-q", "?"] };
+    var map = { ok: ["c-ok", "✓"], "$": ["c-buy", "$"], cat: ["c-cat", "Cat"], no: ["c-no", "—"], "?": ["c-q", "?"] };
     var h = '<div class="card"><div class="mxwrap"><table class="mx"><thead><tr><th></th>' + D.SKIDAYS.map(function (d) { return "<th>" + esc(d.label) + "<br>" + esc(d.mtn) + '<br><span class="pt pt-' + esc(d.pk) + '">' + esc(d.pass) + "</span></th>"; }).join("") + "</tr></thead><tbody>";
     D.PEOPLE.forEach(function (p) {
       h += "<tr><td>" + esc(p.name) + "</td>" + D.PASSES[p.id].map(function (c) { var m = map[c]; return '<td class="' + m[0] + '">' + m[1] + "</td>"; }).join("") + "</tr>";
@@ -718,7 +718,7 @@ window.PH_BOOT = function () {
     h += '<div class="section"><div class="sechead"><h2>Snow</h2></div><div class="card">' + nowTiles(k) + '<div class="kicker">Next 6 days (new snow, mid-mountain)</div>' + barsHTML(k) + powderMeter(k) + climateHTML(k) + '<div class="row"><a class="pill" href="' + r.site + '" target="_blank" rel="noopener">' + IC.out + "Resort site: lifts, webcams, trail map</a></div></div></div>";
     var cols = RES_COL[k];
     h += '<div class="section"><div class="sechead"><h2>Our day here</h2></div><div class="card"><dl class="kv">' + D.PEOPLE.map(function (p) {
-      var c = cols.map(function (i) { return D.PASSES[p.id][i]; }), lab = { ok: "Pass covers it", "$": "Buy a ticket", cat: "Big Red Cats", no: "Not with us yet", dog: "Dog duty", "?": "To confirm" };
+      var c = cols.map(function (i) { return D.PASSES[p.id][i]; }), lab = { ok: "Pass covers it", "$": "Buy a ticket", cat: "Big Red Cats", no: "Not with us yet", "?": "To confirm" };
       var uniq = c.filter(function (v, i) { return c.indexOf(v) === i; });
       return "<dt>" + esc(p.name) + "</dt><dd>" + uniq.map(function (v) { return esc(lab[v]); }).join(", then ") + "</dd>";
     }).join("") + "</dl></div></div>";
@@ -772,7 +772,7 @@ window.PH_BOOT = function () {
   }
   function personInfo(id) {
     var p = D.PEOPLE.filter(function (x) { return x.id === id; })[0];
-    var row = D.PASSES[id], lab = { ok: "✓", "$": "Ticket", cat: "Cat", no: "—", dog: "Dogs", "?": "?" };
+    var row = D.PASSES[id], lab = { ok: "✓", "$": "Ticket", cat: "Cat", no: "—", "?": "?" };
     var h = '<dl class="kv"><dt>Pass</dt><dd>' + esc(p.pass) + "</dd><dt>Rossland</dt><dd>" + esc(p.room) + "</dd></dl>";
     h += '<div class="kicker">Ski days</div><dl class="kv">' + D.SKIDAYS.map(function (d, i) { return "<dt>" + esc(d.label) + " · " + esc(d.mtn) + "</dt><dd>" + esc(lab[row[i]]) + "</dd>"; }).join("") + "</dl>";
     var mine = ALL.filter(function (it) { return it.who && it.who.indexOf(id) >= 0; });
