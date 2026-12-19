@@ -128,6 +128,7 @@ window.PH_BOOT = function () {
     ["today", "Today", '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'],
     ["days", "Days", '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
     ["route", "Route", '<path d="M5 19c3-1 4-4 7-7s6-4 7-8"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/>'],
+    ["radio", "Radio", '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.5"/>'],
     ["snow", "Snow", '<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/>'],
     ["crew", "Crew", '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.3A5 5 0 0 1 21 19"/>']
   ];
@@ -239,6 +240,9 @@ window.PH_BOOT = function () {
 
     /* morning brief */
     if (ph === "trip" && tripDay()) h += briefCard(tripDay());
+
+    /* radio */
+    h += radioTodayCard();
 
     /* advent */
     if (ph === "pre") h += adventCard();
@@ -888,11 +892,250 @@ window.PH_BOOT = function () {
     draw(); st.classList.remove("hidden");
   }
 
+  /* ---------- RADIO: Powder Highway Radio ----------
+     Episodes are MP3s encrypted with the family key (radio/*.bin, added with tools/radio.py).
+     "Save for the drive" keeps the encrypted file in the phone's cache (ph-radio-v1) so it plays with no signal.
+     The player lives outside #view so playback survives tab changes and the once-a-minute re-render. */
+  var RCACHE = "ph-radio-v1";
+  var SILENT = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=";
+  var EPS = D.RADIO || [];
+  var R = { cur: null, url: null, dl: {}, saved: {}, loading: null, unlocked: false };
+  var RI = {
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor" stroke="none"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/></svg>',
+    wait: '<svg viewBox="0 0 24 24" aria-hidden="true" class="spin"><path d="M12 3a9 9 0 1 0 9 9"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><text x="12" y="15.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">15</text></svg>',
+    fwd: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><text x="12" y="15.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">30</text></svg>'
+  };
+  function epBy(n) { return EPS.filter(function (e) { return e.n === n; })[0]; }
+  function hasAudio(e) { return !!(e && e.file); }
+  function mbs(b) { return (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB"; }
+  function epMin(s) { return Math.max(1, Math.round(s / 60)) + " min"; }
+  function mmss(s) { s = Math.max(0, Math.floor(s || 0)); var m = Math.floor(s / 60), x = s % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+  function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function isStandalone() { return navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+  function onRadioView() { var r = route(); return r === "radio" || r === "today"; }
+  function paintRadio() { if (onRadioView() && $("scrim").classList.contains("hidden")) render(); }
+
+  function refreshSaved() {
+    if (!("caches" in window)) return Promise.resolve();
+    return caches.open(RCACHE).then(function (c) {
+      return Promise.all(EPS.filter(hasAudio).map(function (e) { return c.match(e.file).then(function (hit) { if (hit) R.saved[e.n] = true; else delete R.saved[e.n]; }); }));
+    }).then(paintRadio, function () {});
+  }
+  function fetchBytes(e, onp) {
+    return fetch(e.file).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      var total = e.bytes || Number(r.headers.get("content-length")) || 0;
+      if (!r.body || !r.body.getReader) return r.arrayBuffer();
+      var rd = r.body.getReader(), parts = [], got = 0;
+      function pump() {
+        return rd.read().then(function (x) {
+          if (x.done) return;
+          parts.push(x.value); got += x.value.length;
+          if (onp && total) onp(Math.min(0.99, got / total));
+          return pump();
+        });
+      }
+      return pump().then(function () { var out = new Uint8Array(got), o = 0; parts.forEach(function (p) { out.set(p, o); o += p.length; }); return out.buffer; });
+    });
+  }
+  function paintProg(n) { var el = $("rprog" + n); if (el) el.textContent = "Saving " + Math.round((R.dl[n] || 0) * 100) + "%"; }
+  /* Download an episode into the phone's cache; resolves with the encrypted bytes. */
+  function saveEp(e) {
+    if (!hasAudio(e)) return Promise.reject(new Error("no audio"));
+    if (R.dl[e.n] != null) return R.dl["p" + e.n];
+    R.dl[e.n] = 0; paintRadio();
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (x) {}
+    var p = fetchBytes(e, function (f) { R.dl[e.n] = f; paintProg(e.n); }).then(function (buf) {
+      if (!("caches" in window)) return buf;
+      return caches.open(RCACHE).then(function (c) {
+        return c.put(e.file, new Response(buf, { headers: { "Content-Type": "application/octet-stream" } }));
+      }).then(function () { R.saved[e.n] = true; return buf; }, function () { toast("Not enough space on this phone to save Episode " + e.n); return buf; });
+    }).then(function (buf) { delete R.dl[e.n]; delete R.dl["p" + e.n]; paintRadio(); return buf; }, function (err) {
+      delete R.dl[e.n]; delete R.dl["p" + e.n];
+      toast(navigator.onLine === false ? "No signal. Episode " + e.n + " isn't saved on this phone yet." : "Couldn't load Episode " + e.n + ". Try again.");
+      paintRadio(); throw err;
+    });
+    R.dl["p" + e.n] = p;
+    return p;
+  }
+  function saveAll() {
+    var todo = EPS.filter(function (e) { return hasAudio(e) && !R.saved[e.n]; });
+    var chain = Promise.resolve();
+    todo.forEach(function (e) { chain = chain.then(function () { return saveEp(e).catch(function () {}); }); });
+    chain.then(function () { var left = EPS.filter(function (e) { return hasAudio(e) && !R.saved[e.n]; }).length; toast(left ? left + " episode" + (left === 1 ? "" : "s") + " didn't save. Tap again on Wi-Fi." : "Saved. Radio works with no signal now."); });
+  }
+  function getBuf(e) {
+    var fromCache = "caches" in window ? caches.open(RCACHE).then(function (c) { return c.match(e.file); }).then(function (hit) { return hit ? hit.arrayBuffer() : null; }, function () { return null; }) : Promise.resolve(null);
+    return fromCache.then(function (buf) { return buf || saveEp(e); });
+  }
+  function decryptAudio(buf) {
+    var k = window.PH_KEY;
+    if (!k || !window.crypto || !crypto.subtle) return Promise.reject(new Error("locked"));
+    var u = new Uint8Array(buf);
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.subarray(0, 12) }, k, u.subarray(12)).then(function (pt) { return new Blob([pt], { type: "audio/mpeg" }); });
+  }
+
+  /* player bar */
+  var PB = document.createElement("div");
+  PB.className = "player hidden"; PB.id = "player";
+  PB.innerHTML = '<audio id="paudio" preload="auto"></audio><div class="pin">' +
+    '<button class="pbtn" type="button" data-pl="back" aria-label="Back 15 seconds">' + RI.back + '</button>' +
+    '<button class="pbtn big" type="button" data-pl="toggle" id="ptoggle" aria-label="Play">' + RI.play + '</button>' +
+    '<button class="pbtn" type="button" data-pl="fwd" aria-label="Forward 30 seconds">' + RI.fwd + '</button>' +
+    '<button class="pmeta" type="button" data-pl="open"><span class="pt" id="ptitle"></span><span class="ptime" id="ptime"></span></button>' +
+    '<button class="pbtn sp" type="button" data-pl="speed" id="pspeed" aria-label="Playback speed">1×</button></div>' +
+    '<input type="range" class="pseek" id="pseek" min="0" max="1000" value="0" step="1" aria-label="Position in episode">';
+  document.body.appendChild(PB);
+  var A = $("paudio"), SPEEDS = [1, 1.25, 1.5];
+  function speed() { var s = LS.get("rspeed", 1); return SPEEDS.indexOf(s) >= 0 ? s : 1; }
+  function showPlayer(e) {
+    PB.classList.remove("hidden"); document.body.classList.add("playing");
+    $("ptitle").textContent = "Ep " + e.n + " · " + e.title;
+    $("pspeed").textContent = speed() + "×";
+  }
+  function paintPlayer() {
+    var playing = !A.paused && !A.ended;
+    $("ptoggle").innerHTML = R.loading ? RI.wait : playing ? RI.pause : RI.play;
+    $("ptoggle").setAttribute("aria-label", playing ? "Pause" : "Play");
+    var d = A.duration, t = A.currentTime;
+    $("ptime").textContent = isFinite(d) && d > 0 ? mmss(t) + " / " + mmss(d) : R.loading ? "Loading…" : "";
+    if (isFinite(d) && d > 0 && !PB._seeking) $("pseek").value = Math.round(t / d * 1000);
+  }
+  function savePos(force) {
+    if (!R.cur || !isFinite(A.currentTime)) return;
+    var now = Date.now(); if (!force && now - (R.lastSave || 0) < 5000) return; R.lastSave = now;
+    var p = LS.get("rpos", {}); p[R.cur] = Math.floor(A.currentTime); LS.set("rpos", p);
+  }
+  function unlockAudio() {
+    /* iPhone only lets a page start audio from a tap: play a blip now, inside the tap, so the real episode can start after it loads. */
+    if (R.unlocked) return; R.unlocked = true;
+    try { if (!A.src) { A.src = SILENT; var pr = A.play(); if (pr && pr.catch) pr.catch(function () {}); } } catch (x) {}
+  }
+  function setMediaSession(e) {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: "Ep " + e.n + ": " + e.title, artist: "Powder Highway Radio", album: e.leg,
+        artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }, { src: "icon-192.png", sizes: "192x192", type: "image/png" }] });
+    } catch (x) {}
+    [["play", function () { A.play(); }], ["pause", function () { A.pause(); }], ["seekbackward", function () { skip(-15); }], ["seekforward", function () { skip(30); }],
+     ["previoustrack", function () { step(-1); }], ["nexttrack", function () { step(1); }]].forEach(function (h) { try { navigator.mediaSession.setActionHandler(h[0], h[1]); } catch (x) {} });
+  }
+  function skip(s) { if (isFinite(A.duration)) { A.currentTime = Math.max(0, Math.min(A.duration - 1, A.currentTime + s)); savePos(true); } }
+  function step(dir) {
+    var list = EPS.filter(hasAudio), i = list.map(function (e) { return e.n; }).indexOf(R.cur), nx = list[i + dir];
+    if (nx) playEp(nx.n, 0);
+  }
+  function playEp(n, from) {
+    var e = epBy(n); if (!hasAudio(e)) return;
+    if (R.cur === n && A.src && A.src.indexOf("blob:") === 0) { if (A.paused) A.play(); else A.pause(); return; }
+    savePos(true);
+    R.loading = n; showPlayer(e); paintPlayer(); paintRadio();
+    getBuf(e).then(decryptAudio).then(function (blob) {
+      if (R.url) URL.revokeObjectURL(R.url);
+      R.url = URL.createObjectURL(blob); R.cur = n; R.loading = null; LS.set("rlast", n);
+      var pos = from === 0 ? 0 : (LS.get("rpos", {})[n] || 0);
+      A.src = R.url; A.defaultPlaybackRate = speed();
+      A.addEventListener("loadedmetadata", function once() {
+        A.removeEventListener("loadedmetadata", once);
+        if (pos > 5 && pos < A.duration - 15) A.currentTime = pos;
+        A.playbackRate = speed();
+      });
+      setMediaSession(e);
+      var pr = A.play(); if (pr && pr.catch) pr.catch(function () { paintPlayer(); toast("Tap play to start"); });
+      paintPlayer(); paintRadio();
+    }).catch(function (err) {
+      R.loading = null; paintPlayer(); paintRadio();
+      if (err && err.message === "locked") toast("Open the app with the family password first");
+      else if (err && err.name === "OperationError") toast("Episode " + n + " didn't unlock. Tell Rami.");
+    });
+  }
+  A.addEventListener("play", function () { paintPlayer(); paintRadio(); });
+  A.addEventListener("pause", function () { savePos(true); paintPlayer(); paintRadio(); });
+  A.addEventListener("timeupdate", function () { if (A.src.indexOf("blob:") === 0) { paintPlayer(); savePos(false); } });
+  A.addEventListener("loadedmetadata", paintPlayer);
+  A.addEventListener("ended", function () {
+    if (A.src.indexOf("blob:") !== 0 || !R.cur) return;
+    var done = LS.get("rdone", {}); done[R.cur] = true; LS.set("rdone", done);
+    var p = LS.get("rpos", {}); delete p[R.cur]; LS.set("rpos", p);
+    var list = EPS.filter(hasAudio), i = list.map(function (e) { return e.n; }).indexOf(R.cur), nx = list[i + 1];
+    if (nx && nx.date === epBy(R.cur).date) playEp(nx.n, 0); else { paintPlayer(); paintRadio(); }
+  });
+  PB.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-pl]"); if (!b) return;
+    var k = b.getAttribute("data-pl");
+    if (k === "toggle") { if (R.cur && A.src.indexOf("blob:") === 0) { if (A.paused) A.play(); else A.pause(); } else if (R.cur) playEp(R.cur); }
+    else if (k === "back") skip(-15);
+    else if (k === "fwd") skip(30);
+    else if (k === "open") go("radio");
+    else if (k === "speed") { var s = SPEEDS[(SPEEDS.indexOf(speed()) + 1) % SPEEDS.length]; LS.set("rspeed", s); A.playbackRate = s; A.defaultPlaybackRate = s; b.textContent = s + "×"; }
+  });
+  var seekEl = $("pseek");
+  seekEl.addEventListener("input", function () { PB._seeking = true; if (isFinite(A.duration)) $("ptime").textContent = mmss(seekEl.value / 1000 * A.duration) + " / " + mmss(A.duration); });
+  seekEl.addEventListener("change", function () { PB._seeking = false; if (isFinite(A.duration)) { A.currentTime = seekEl.value / 1000 * A.duration; savePos(true); } });
+
+  function epCard(e) {
+    var on = R.cur === e.n, playing = on && !A.paused && !A.ended, done = LS.get("rdone", {})[e.n], pos = LS.get("rpos", {})[e.n];
+    var h = '<div class="card ep' + (on ? " accent" : "") + '"><div class="spread"><div><div class="kicker">Episode ' + e.n + " · " + esc(e.leg) + "</div><h3>" + esc(e.title) + "</h3></div>";
+    if (hasAudio(e)) h += '<button class="playbtn" type="button" data-act="rplay" data-n="' + e.n + '" aria-label="' + (playing ? "Pause" : "Play") + " episode " + e.n + '">' + (R.loading === e.n ? RI.wait : playing ? RI.pause : RI.play) + "</button>";
+    h += "</div>";
+    if (e.blurb) h += "<p>" + esc(e.blurb) + "</p>";
+    var meta = "";
+    if (hasAudio(e)) {
+      if (e.secs) meta += '<span class="tag">' + epMin(e.secs) + "</span>";
+      if (R.dl[e.n] != null) meta += '<span class="tag" id="rprog' + e.n + '">Saving ' + Math.round(R.dl[e.n] * 100) + "%</span>";
+      else if (R.saved[e.n]) meta += '<span class="tag ok">Saved on this phone</span>';
+      else meta += '<button class="pill" type="button" data-act="rsave" data-n="' + e.n + '">Save for the drive' + (e.bytes ? " · " + mbs(e.bytes) : "") + "</button>";
+      if (done) meta += '<span class="tag">Played</span>';
+      else if (pos > 60) meta += '<span class="tag">' + Math.floor(pos / 60) + " min in</span>";
+    } else meta += '<span class="tag">Coming soon</span>';
+    return h + '<div class="row">' + meta + "</div></div>";
+  }
+  function radioSaveNote() {
+    var avail = EPS.filter(hasAudio), unsaved = avail.filter(function (e) { return !R.saved[e.n] && R.dl[e.n] == null; });
+    var busy = avail.some(function (e) { return R.dl[e.n] != null; });
+    if (!avail.length) return '<p class="note">Episodes show up here as Rami adds them.</p>';
+    if (!unsaved.length && !busy) return '<p class="note">All ' + avail.length + " episode" + (avail.length === 1 ? " is" : "s are") + " saved on this phone and will play with no signal.</p>";
+    var bytes = unsaved.reduce(function (t, e) { return t + (e.bytes || 0); }, 0);
+    var h = "";
+    if (unsaved.length) h += '<div class="row"><button class="btn" type="button" data-act="rsaveall">Save ' + (unsaved.length === avail.length && avail.length > 1 ? "all " : "") + unsaved.length + " episode" + (unsaved.length === 1 ? "" : "s") + " for the drive" + (bytes ? " · " + mbs(bytes) : "") + "</button></div>";
+    else h += '<p class="note">Saving…</p>';
+    h += '<p class="note">Do this on Wi-Fi before Dec 26. The drive has long stretches with no signal.</p>';
+    if (isIOS() && !isStandalone()) h += '<p class="note"><b>iPhone:</b> save episodes from the app\'s home-screen icon, not from Safari. They keep separate storage.</p>';
+    return h;
+  }
+  function renderRadio() {
+    var h = '<div class="section"><div class="sechead"><h2>Powder Highway Radio</h2></div>';
+    h += '<div class="card"><p>One episode for each drive, about half an hour each. Penny tells the stories; Grady fact-checks her and grades everything A to F. Each one ends with a car quiz: Skye vs. the adults.</p>' + radioSaveNote() + "</div>";
+    var dates = []; EPS.forEach(function (e) { if (dates.indexOf(e.date) < 0) dates.push(e.date); });
+    dates.forEach(function (d) {
+      h += '<div class="kicker rday">' + esc(fmtD(d)) + "</div>";
+      EPS.filter(function (e) { return e.date === d; }).forEach(function (e) { h += epCard(e); });
+    });
+    return h + "</div>";
+  }
+  function radioTodayCard() {
+    if (!EPS.length) return "";
+    var ph = phase(), today = dayKey(nowMs(), "PCT");
+    var eps = EPS.filter(function (e) { return e.date === today; });
+    if (ph === "trip" && eps.length) {
+      return '<div class="section"><div class="sechead"><h2>Radio for today\'s drive</h2><button class="linkbtn" data-go="radio">All episodes</button></div>' + eps.map(epCard).join("") + "</div>";
+    }
+    if (ph === "pre") {
+      var avail = EPS.filter(hasAudio), unsaved = avail.filter(function (e) { return !R.saved[e.n]; });
+      if (!avail.length) return "";
+      return '<div class="section"><div class="card accent"><h3>Powder Highway Radio</h3><p>' + avail.length + " of " + EPS.length + " episodes are ready" + (unsaved.length ? ". Save them to your phone so they play with no signal." : ", and they're saved on this phone.") + '</p><div class="row"><button class="btn' + (unsaved.length ? "" : " ghost") + '" data-go="radio">Open Radio</button></div></div></div>';
+    }
+    return "";
+  }
+  refreshSaved();
+
   /* ---------- routing + render ---------- */
   function route() {
     var h = location.hash.replace("#", "");
     if (/^(d2[6-9]|d3[01]|j0[1-3])$/.test(h)) { S.dayId = h; return "days"; }
-    if (["today", "days", "route", "snow", "crew", "brc"].indexOf(h) >= 0) return h;
+    if (["today", "days", "route", "radio", "snow", "crew", "brc"].indexOf(h) >= 0) return h;
     if (/^res-(apex|silverstar|revelstoke|red)$/.test(h)) return h;
     return "today";
   }
@@ -903,6 +1146,7 @@ window.PH_BOOT = function () {
     if (r === "today") html = renderToday();
     else if (r === "days") html = renderDays();
     else if (r === "route") html = renderRoute();
+    else if (r === "radio") html = renderRadio();
     else if (r === "snow") html = renderSnow();
     else if (r === "crew") html = renderCrew();
     else if (r === "brc") html = renderBRC();
@@ -951,6 +1195,9 @@ window.PH_BOOT = function () {
     else if (a === "setpreview") { var pv = $("pv").value; if (pv) { LS.set("preview", pv.slice(0, 16)); closeSheet(); render(); } }
     else if (a === "clearpreview") { LS.del("preview"); closeSheet(); render(); }
     else if (a === "mic") micToggle(t);
+    else if (a === "rplay") { unlockAudio(); playEp(Number(t.getAttribute("data-n"))); }
+    else if (a === "rsave") saveEp(epBy(Number(t.getAttribute("data-n")))).catch(function () {});
+    else if (a === "rsaveall") saveAll();
   });
   $("mebtn").addEventListener("click", function () { personSheet(); });
   $("capbtn").addEventListener("click", captainSheet);
