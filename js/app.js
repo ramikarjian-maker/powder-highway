@@ -180,6 +180,7 @@ window.PH_BOOT = function () {
     if (it.cats) pills += '<button class="pill" data-go="brc">' + IC.mtn + "Big Red Cats</button>";
     if (it.flight) pills += '<a class="pill" href="' + flightLink(it.flight) + '" target="_blank" rel="noopener">' + IC.out + "Track " + esc(it.flight.replace(/(\D+)(\d+)/, "$1 $2")) + "</a>";
     if (it.border) pills += '<button class="pill" data-go="route">Border checklist</button>';
+    if (it.site) pills += '<a class="pill" href="' + esc(it.site[1]) + '" target="_blank" rel="noopener">' + IC.out + esc(it.site[0]) + "</a>";
     pills += phonePills(it.phone);
     if (pills) h += '<div class="row">' + pills + "</div>";
     return h + "</div></li>";
