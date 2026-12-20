@@ -172,6 +172,7 @@ window.PH_BOOT = function () {
     if (it.spa) h += spaHTML();
     if (it.fireworks) h += countHTML(it.ms, "Fireworks");
     if (it.midnight) h += countHTML(it.ms, "Midnight");
+    if (it.dishes) h += '<div class="kicker" style="margin-top:8px">Signature dishes</div><ul class="dots">' + it.dishes.map(function (d) { return "<li><b>" + esc(d[0]) + ":</b> " + esc(d[1]) + "</li>"; }).join("") + "</ul>";
     if (it.logi) h += '<ul class="dots">' + it.logi.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>";
     h += confKV(it.conf);
     var pills = "";
